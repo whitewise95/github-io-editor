@@ -1,7 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "@uiw/react-md-editor/markdown-editor.css";
-import "@uiw/react-markdown-preview/markdown.css";
+import "@toast-ui/editor/dist/toastui-editor.css";
 import "./styles.css";
 import App from "./App";
 

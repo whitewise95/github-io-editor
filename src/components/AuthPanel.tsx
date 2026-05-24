@@ -1,4 +1,4 @@
-import { LogOut, ShieldCheck } from "lucide-react";
+import { LogIn, LogOut, ShieldCheck } from "lucide-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import type { AuthSession } from "../types";
@@ -81,7 +81,7 @@ export function AuthPanel({ session, onSignIn, onSignOut }: Props) {
       </label>
       {error ? <p className="errorText">{error}</p> : null}
       <button className="primaryButton" type="submit" disabled={isSubmitting}>
-        <ShieldCheck aria-hidden="true" size={16} />
+        <LogIn aria-hidden="true" size={16} />
         {isSubmitting ? "확인 중" : "연결"}
       </button>
     </form>

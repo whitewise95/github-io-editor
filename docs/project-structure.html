@@ -211,8 +211,8 @@
           <div class="flowStep">
             <strong>3. 편집</strong>
             <span>
-              왼쪽에는 front matter 입력값, 가운데에는 Markdown 에디터, 오른쪽에는 sanitize된 Markdown preview가
-              표시됩니다.
+              왼쪽에는 front matter 입력값, 가운데에는 WYSIWYG 블로그 에디터, 오른쪽에는 sanitize된 Markdown preview가
+              표시됩니다. 사용자는 일반 글쓰기처럼 작성하고 앱은 저장 시 Markdown 문자열을 GitHub에 저장합니다.
             </span>
           </div>
           <div class="flowStep">
@@ -293,8 +293,8 @@
             <tr>
               <th><code>src/components/EditorPanel.tsx</code></th>
               <td>
-                제목, slug, 태그, cover image, 공개 여부를 편집하고 Markdown 본문을 작성하는 화면입니다. 이미지 선택 시
-                GitHub에 저장될 경로 형태의 Markdown 이미지 문법을 본문에 넣습니다.
+                제목, slug, 카테고리, 태그, cover image, 공개 여부를 편집하고 WYSIWYG 방식으로 본문을 작성하는 화면입니다.
+                저장할 때 에디터의 내용을 Markdown으로 가져옵니다.
               </td>
             </tr>
             <tr>
@@ -357,6 +357,7 @@
             <pre><code>{
   title: string;
   slug: string;
+  category: string;
   tags: string[];
   coverImage: string;
   published: boolean;
@@ -383,6 +384,7 @@
         <pre><code>---
 title: "글 제목"
 slug: "my-post"
+category: "java"
 tags: ["react", "blog"]
 coverImage: "/assets/posts/my-post/cover.png"
 published: true
@@ -399,6 +401,8 @@ updatedAt: "2026-05-24"
           <li>GitHub token으로 저장소 접근 확인</li>
           <li>GitHub에서 실제 <code>_posts/</code> 목록 불러오기</li>
           <li>Markdown 파일을 읽어서 front matter와 본문으로 분리하기</li>
+          <li>카테고리를 front matter의 <code>category</code>로 저장하기</li>
+          <li>WYSIWYG 에디터에서 작성한 글을 Markdown으로 변환해 저장하기</li>
           <li>저장 버튼에서 실제 GitHub commit 생성하기</li>
           <li>이미지 파일을 GitHub에 업로드한 뒤 본문에 삽입하기</li>
           <li>삭제 버튼에서 GitHub 파일 삭제 처리하기</li>

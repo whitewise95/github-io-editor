@@ -3,7 +3,12 @@ import { AuthPanel } from "./components/AuthPanel";
 import { EditorPanel } from "./components/EditorPanel";
 import { PostList } from "./components/PostList";
 import { GitHubClient } from "./lib/githubClient";
-import { deletePostFromGitHub, loadPostsFromGitHub, savePostToGitHub, uploadPostImageToGitHub } from "./lib/postRepository";
+import {
+  deletePostFromGitHub,
+  loadPostsWithErrorsFromGitHub,
+  savePostToGitHub,
+  uploadPostImageToGitHub
+} from "./lib/postRepository";
 import { buildImagePath, buildPostPath, slugify } from "./lib/paths";
 import { clearSession, loadSession, saveSession } from "./lib/tokenStorage";
 import type { AuthSession, BlogPost, PostMeta } from "./types";
@@ -14,6 +19,7 @@ function createDraftPost(): BlogPost {
   const meta: PostMeta = {
     title: "새 글",
     slug: "new-post",
+    category: "etc",
     tags: ["blog"],
     coverImage: "",
     published: false,
@@ -34,6 +40,7 @@ const demoPost: BlogPost = {
   meta: {
     title: "GitHub-only 블로그 관리자",
     slug: "github-only-blog-admin",
+    category: "etc",
     tags: ["react", "github", "markdown"],
     coverImage: "/assets/posts/github-only-blog-admin/cover.png",
     published: false,
@@ -58,14 +65,25 @@ export default function App() {
   const loadRepositoryPosts = useCallback(async (activeSession: AuthSession, successPrefix: string) => {
     setIsBusy(true);
     try {
-      const loadedPosts = await loadPostsFromGitHub(activeSession);
+      const { posts: loadedPosts, errors } = await loadPostsWithErrorsFromGitHub(activeSession);
       setPosts(loadedPosts);
-      setSelectedPath(loadedPosts[0]?.path ?? "");
+      setSelectedPath((currentPath) => {
+        if (loadedPosts.some((post) => post.path === currentPath)) {
+          return currentPath;
+        }
+
+        return loadedPosts[0]?.path ?? "";
+      });
       setNotice(
-        loadedPosts.length > 0
+        errors.length > 0
+          ? `글 ${loadedPosts.length}개를 불러왔고, ${errors.length}개 파일은 파싱하지 못했습니다. 콘솔을 확인하세요.`
+          : loadedPosts.length > 0
           ? `${successPrefix} 글 ${loadedPosts.length}개를 불러왔습니다.`
           : "_posts 폴더에 Markdown 글이 없습니다. 새 글을 만들어 저장할 수 있습니다."
       );
+      if (errors.length > 0) {
+        console.warn("Markdown parse errors", errors);
+      }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "GitHub 글 목록을 불러오지 못했습니다.";
       setNotice(message === "Not Found" ? "_posts 폴더를 찾지 못했습니다. 새 글을 저장하면 폴더가 만들어집니다." : message);
@@ -197,15 +215,17 @@ export default function App() {
 
   return (
     <main className="appShell">
-      <aside className="sidebar">
-        <div>
+      <header className="appTopbar">
+        <div className="brandStrip">
           <p className="eyebrow">GitHub Blog Admin</p>
           <h1>Markdown 저장소 관리자</h1>
         </div>
         <AuthPanel session={session} onSignIn={handleSignIn} onSignOut={handleSignOut} />
-      </aside>
+      </header>
 
-      <section className="workspace">
+      <div className="mainLayout">
+        <PostList posts={posts} selectedPath={selectedPath} onSelect={setSelectedPath} />
+        <section className="workspace">
         <div className="toolbar">
           <div>
             <strong>{session ? `${session.owner}/${session.repo}` : "연결 전"}</strong>
@@ -216,8 +236,6 @@ export default function App() {
           </button>
         </div>
 
-        <div className="contentGrid">
-          <PostList posts={posts} selectedPath={selectedPath} onSelect={setSelectedPath} />
           {selectedPost ? (
             <EditorPanel
               post={selectedPost}
@@ -228,10 +246,13 @@ export default function App() {
               onImageUpload={handleImageUpload}
             />
           ) : (
-            <div className="emptyState">글을 새로 만들어 시작하세요.</div>
+            <div className="emptyState">
+              <strong>표시할 글이 없습니다.</strong>
+              <span>GitHub 연결 상태와 브랜치, _posts 폴더를 확인하거나 새 글을 만들어 저장하세요.</span>
+            </div>
           )}
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }

@@ -47,6 +47,7 @@ export class GitHubClient {
 
   async listPosts(): Promise<GitHubFile[]> {
     const files = await this.request<GitHubFile[]>(`${this.baseUrl}/contents/_posts?ref=${this.session.branch}`);
+    debugger
     return files.filter((file) => file.type === "file" && file.name.endsWith(".md"));
   }
 

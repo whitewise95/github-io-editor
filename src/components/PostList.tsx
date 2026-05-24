@@ -14,22 +14,26 @@ export function PostList({ posts, selectedPath, onSelect }: Props) {
         <span>Posts</span>
         <strong>{posts.length}</strong>
       </div>
-      {posts.map((post) => (
-        <button
-          className={post.path === selectedPath ? "postItem active" : "postItem"}
-          key={post.path}
-          type="button"
-          onClick={() => onSelect(post.path)}
-        >
-          <FileText aria-hidden="true" size={18} />
-          <span>
-            <strong>{post.meta.title || "Untitled"}</strong>
-            <small>
-              {post.meta.published ? "Published" : "Draft"} · {post.meta.updatedAt || post.meta.createdAt}
-            </small>
-          </span>
-        </button>
-      ))}
+      {posts.length === 0 ? (
+        <p className="emptyList">불러온 글이 없습니다.</p>
+      ) : (
+        posts.map((post) => (
+          <button
+            className={post.path === selectedPath ? "postItem active" : "postItem"}
+            key={post.path}
+            type="button"
+            onClick={() => onSelect(post.path)}
+          >
+            <FileText aria-hidden="true" size={18} />
+            <span>
+              <strong>{post.meta.title || post.path.split("/").pop()?.replace(/\.md$/, "") || "Untitled"}</strong>
+              <small>
+                {post.meta.published ? "Published" : "Draft"} · {post.meta.updatedAt || post.meta.createdAt || post.path}
+              </small>
+            </span>
+          </button>
+        ))
+      )}
     </nav>
   );
 }

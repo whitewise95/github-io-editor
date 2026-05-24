@@ -1,11 +1,20 @@
-import { ImagePlus, Save, Trash2 } from "lucide-react";
-import MDEditor from "@uiw/react-md-editor";
+import { Eye, ImagePlus, Save, Trash2 } from "lucide-react";
+import ToastEditor from "@toast-ui/editor";
 import type { ChangeEvent } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import type { BlogPost } from "../types";
+
+const categories = [
+  { label: "Java", value: "java" },
+  { label: "Spring Batch", value: "spring-batch" },
+  { label: "Spring AI", value: "spring-ai" },
+  { label: "Spring", value: "spring" },
+  { label: "Company Life", value: "company-life" },
+  { label: "Etc", value: "etc" }
+];
 
 type Props = {
   post: BlogPost;
@@ -17,7 +26,68 @@ type Props = {
 };
 
 export function EditorPanel({ post, isBusy, onChange, onSave, onDelete, onImageUpload }: Props) {
+  const editorRootRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<ToastEditor | null>(null);
+  const latestPostRef = useRef(post);
   const [imageError, setImageError] = useState("");
+  const [showPreview, setShowPreview] = useState(false);
+
+  useEffect(() => {
+    latestPostRef.current = post;
+  }, [post]);
+
+  useEffect(() => {
+    const root = editorRootRef.current;
+    if (!root) {
+      return;
+    }
+
+    editorRef.current?.destroy();
+    root.innerHTML = "";
+
+    const editor = new ToastEditor({
+      el: root,
+      initialValue: post.body,
+      initialEditType: "wysiwyg",
+      previewStyle: "vertical",
+      height: "720px",
+      usageStatistics: false,
+      hideModeSwitch: false,
+      toolbarItems: [
+        ["heading", "bold", "italic", "strike"],
+        ["hr", "quote"],
+        ["ul", "ol", "task"],
+        ["table", "link"],
+        ["code", "codeblock"]
+      ],
+      events: {
+        change: () => {
+          const markdown = editor.getMarkdown();
+          onChange({ ...latestPostRef.current, body: markdown });
+        }
+      }
+    });
+
+    editorRef.current = editor;
+
+    return () => {
+      editor.destroy();
+      if (editorRef.current === editor) {
+        editorRef.current = null;
+      }
+    };
+  }, [post.path]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) {
+      return;
+    }
+
+    if (editor.getMarkdown() !== post.body) {
+      editor.setMarkdown(post.body, false);
+    }
+  }, [post.path, post.body]);
 
   function updateMeta<K extends keyof BlogPost["meta"]>(key: K, value: BlogPost["meta"][K]) {
     onChange({
@@ -49,37 +119,68 @@ export function EditorPanel({ post, isBusy, onChange, onSave, onDelete, onImageU
     }
   }
 
+  function getPostWithLatestBody(): BlogPost {
+    const markdown = editorRef.current?.getMarkdown() ?? post.body;
+    return {
+      ...post,
+      body: markdown
+    };
+  }
+
+  function handleTagsChange(value: string) {
+    updateMeta(
+      "tags",
+      value
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    );
+  }
+
+  function removeTag(tagToRemove: string) {
+    updateMeta(
+      "tags",
+      post.meta.tags.filter((tag) => tag !== tagToRemove)
+    );
+  }
+
   return (
     <article className="editorPanel">
       <div className="metaPanel">
-        <label>
+        <label className="fieldTitle">
           제목
           <input value={post.meta.title} onChange={(event) => updateMeta("title", event.target.value)} />
         </label>
-        <label>
+        <label className="fieldSlug">
           Slug
           <input value={post.meta.slug} onChange={(event) => updateMeta("slug", event.target.value)} />
         </label>
-        <label>
-          태그
-          <input
-            value={post.meta.tags.join(", ")}
-            onChange={(event) =>
-              updateMeta(
-                "tags",
-                event.target.value
-                  .split(",")
-                  .map((tag) => tag.trim())
-                  .filter(Boolean)
-              )
-            }
-          />
+        <label className="fieldCategory">
+          카테고리
+          <select value={post.meta.category} onChange={(event) => updateMeta("category", event.target.value)}>
+            {categories.map((category) => (
+              <option key={category.value} value={category.value}>
+                {category.label}
+              </option>
+            ))}
+          </select>
         </label>
-        <label>
+        <label className="fieldTags">
+          태그
+          <input value={post.meta.tags.join(", ")} onChange={(event) => handleTagsChange(event.target.value)} />
+          <span className="tagChips" aria-label="분리된 태그">
+            {post.meta.tags.map((tag) => (
+              <button key={tag} className="tagChip" type="button" onClick={() => removeTag(tag)} title={`${tag} 태그 제거`}>
+                {tag}
+              </button>
+            ))}
+          </span>
+        </label>
+        <label className="fieldCover">
           Cover image
           <input value={post.meta.coverImage} onChange={(event) => updateMeta("coverImage", event.target.value)} />
         </label>
-        <label className="checkboxRow">
+        <label className="checkboxRow fieldPublish">
           <input
             type="checkbox"
             checked={post.meta.published}
@@ -90,31 +191,37 @@ export function EditorPanel({ post, isBusy, onChange, onSave, onDelete, onImageU
       </div>
 
       <div className="editorActions">
+        <button className="ghostButton" type="button" onClick={() => setShowPreview((current) => !current)}>
+          <Eye aria-hidden="true" size={16} />
+          {showPreview ? "미리보기 닫기" : "미리보기"}
+        </button>
         <label className="fileButton">
           <ImagePlus aria-hidden="true" size={16} />
           이미지
           <input type="file" accept="image/*" onChange={handleImageSelected} disabled={isBusy} />
         </label>
-        <button className="ghostButton danger" type="button" onClick={() => onDelete(post)} disabled={isBusy}>
+        <button className="ghostButton danger" type="button" onClick={() => onDelete(getPostWithLatestBody())} disabled={isBusy}>
           <Trash2 aria-hidden="true" size={16} />
           삭제
         </button>
-        <button className="primaryButton" type="button" onClick={() => onSave(post)} disabled={isBusy}>
+        <button className="primaryButton" type="button" onClick={() => onSave(getPostWithLatestBody())} disabled={isBusy}>
           <Save aria-hidden="true" size={16} />
           저장
         </button>
       </div>
       {imageError ? <p className="inlineError">{imageError}</p> : null}
 
-      <div className="markdownGrid">
-        <section className="markdownEditor" data-color-mode="light">
-          <MDEditor value={post.body} onChange={(value) => onChange({ ...post, body: value ?? "" })} preview="edit" />
+      <div className={showPreview ? "markdownGrid withPreview" : "markdownGrid"}>
+        <section className="markdownEditor">
+          <div ref={editorRootRef} />
         </section>
-        <section className="previewPanel">
-          <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
-            {post.body}
-          </ReactMarkdown>
-        </section>
+        {showPreview ? (
+          <section className="previewPanel">
+            <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
+              {post.body}
+            </ReactMarkdown>
+          </section>
+        ) : null}
       </div>
     </article>
   );

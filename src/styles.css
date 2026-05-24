@@ -18,7 +18,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -27,33 +28,53 @@ button {
 }
 
 .appShell {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  display: flex;
   min-height: 100vh;
+  flex-direction: column;
 }
 
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 28px;
+.appTopbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-height: 72px;
+  padding: 12px 20px;
   color: #f8faf5;
   background: #1f332b;
 }
 
+.brandStrip {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0;
   color: #9fd4c2;
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 h1 {
   margin: 0;
-  font-size: 1.8rem;
+  overflow: hidden;
+  font-size: 1.2rem;
   line-height: 1.2;
   letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mainLayout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
 }
 
 .workspace {
@@ -68,8 +89,8 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  min-height: 76px;
-  padding: 18px 24px;
+  min-height: 72px;
+  padding: 14px 24px;
   border-bottom: 1px solid #ddd8ce;
   background: #fffdf8;
 }
@@ -87,17 +108,13 @@ h1 {
   font-size: 0.88rem;
 }
 
-.contentGrid {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  min-height: 0;
-  flex: 1;
-}
-
 .authForm,
 .authStatus {
-  display: grid;
-  gap: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
 }
 
 .authStatus > div {
@@ -108,6 +125,13 @@ h1 {
   font-weight: 700;
 }
 
+.authStatus small {
+  overflow: hidden;
+  max-width: 320px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 label {
   display: grid;
   gap: 6px;
@@ -115,7 +139,17 @@ label {
   font-weight: 700;
 }
 
-input {
+.authForm label {
+  min-width: 130px;
+  color: #d7f4e8;
+}
+
+.authForm label:first-child {
+  min-width: 220px;
+}
+
+input,
+select {
   width: 100%;
   min-height: 40px;
   padding: 9px 10px;
@@ -125,13 +159,15 @@ input {
   background: #fffdf8;
 }
 
-.sidebar input {
+.appTopbar input,
+.appTopbar select {
+  min-height: 36px;
   border-color: #5d756b;
   color: #f8faf5;
   background: #28453a;
 }
 
-.sidebar input::placeholder {
+.appTopbar input::placeholder {
   color: #abc4b9;
 }
 
@@ -140,6 +176,10 @@ input {
   align-items: center;
   gap: 8px;
   font-weight: 600;
+}
+
+.appTopbar .checkboxRow {
+  min-width: max-content;
 }
 
 .checkboxRow input {
@@ -178,7 +218,7 @@ input {
   background: #fffdf8;
 }
 
-.sidebar .ghostButton {
+.appTopbar .ghostButton {
   color: #f8faf5;
   border-color: #5d756b;
   background: transparent;
@@ -199,7 +239,7 @@ input {
   min-width: 0;
   flex-direction: column;
   gap: 8px;
-  padding: 18px;
+  padding: 18px 16px;
   border-right: 1px solid #ddd8ce;
   background: #ebe7dc;
 }
@@ -244,20 +284,41 @@ input {
   background: #fffdf8;
 }
 
+.emptyList {
+  margin: 12px 0 0;
+  color: #6f766f;
+  font-size: 0.9rem;
+}
+
 .editorPanel {
   display: flex;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  gap: 16px;
-  padding: 18px;
+  gap: 18px;
+  padding: 22px 24px;
 }
 
 .metaPanel {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1.4fr auto;
-  align-items: end;
-  gap: 12px;
+  grid-template-columns: minmax(280px, 1.5fr) minmax(220px, 0.9fr) minmax(220px, 0.85fr) minmax(320px, 1.25fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.fieldTitle,
+.fieldTags {
+  grid-column: span 2;
+}
+
+.fieldCover {
+  grid-column: span 3;
+}
+
+.fieldPublish {
+  align-self: end;
+  min-height: 40px;
+  padding-bottom: 2px;
 }
 
 .editorActions {
@@ -266,16 +327,48 @@ input {
   gap: 10px;
 }
 
+.tagChips {
+  display: flex;
+  min-height: 28px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tagChip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid #cfc8bb;
+  border-radius: 6px;
+  color: #24775c;
+  background: #f9f6ef;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.tagChip::after {
+  content: "x";
+  margin-left: 6px;
+  color: #8c948d;
+  font-weight: 700;
+}
+
 .fileButton input {
   display: none;
 }
 
 .markdownGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   min-height: 0;
   flex: 1;
+}
+
+.markdownGrid.withPreview {
+  grid-template-columns: minmax(0, 1.2fr) minmax(360px, 0.8fr);
 }
 
 .markdownEditor,
@@ -291,9 +384,13 @@ input {
   overflow: hidden;
 }
 
-.markdownEditor .w-md-editor {
-  min-height: 540px;
-  box-shadow: none;
+.markdownEditor .toastui-editor-defaultUI {
+  border: 0;
+  min-height: 720px;
+}
+
+.markdownEditor .toastui-editor-contents {
+  font-size: 1rem;
 }
 
 .previewPanel {
@@ -309,20 +406,29 @@ input {
 
 .emptyState {
   display: grid;
+  gap: 6px;
   place-items: center;
   margin: 18px;
   color: #6f766f;
 }
 
+.emptyState strong {
+  color: #25342d;
+}
+
 @media (max-width: 1100px) {
-  .appShell,
-  .contentGrid,
-  .markdownGrid {
+  .appTopbar,
+  .mainLayout,
+  .markdownGrid,
+  .markdownGrid.withPreview {
     grid-template-columns: 1fr;
   }
 
-  .sidebar {
-    padding: 22px;
+  .authForm,
+  .authStatus,
+  .brandStrip {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .postList {
@@ -333,16 +439,29 @@ input {
   .metaPanel {
     grid-template-columns: 1fr 1fr;
   }
+
+  .fieldTitle,
+  .fieldTags,
+  .fieldCover {
+    grid-column: span 2;
+  }
 }
 
 @media (max-width: 680px) {
   .toolbar,
-  .editorActions {
+  .editorActions,
+  .authForm {
     align-items: stretch;
     flex-direction: column;
   }
 
   .metaPanel {
     grid-template-columns: 1fr;
+  }
+
+  .fieldTitle,
+  .fieldTags,
+  .fieldCover {
+    grid-column: span 1;
   }
 }

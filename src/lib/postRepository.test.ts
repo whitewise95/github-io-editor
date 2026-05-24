@@ -13,6 +13,7 @@ const session: AuthSession = {
 const markdown = `---
 title: "Loaded"
 slug: "loaded"
+category: "java"
 tags: ["github"]
 coverImage: ""
 published: false
@@ -57,6 +58,7 @@ describe("post repository", () => {
       meta: {
         title: "Loaded",
         slug: "loaded",
+        category: "java",
         tags: ["github"],
         coverImage: "",
         published: false,

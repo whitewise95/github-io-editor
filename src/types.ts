@@ -12,6 +12,7 @@ export type AuthSession = RepositoryConfig & {
 export type PostMeta = {
   title: string;
   slug: string;
+  category: string;
   tags: string[];
   coverImage: string;
   published: boolean;
@@ -23,7 +24,13 @@ export type BlogPost = {
   path: string;
   sha?: string;
   meta: PostMeta;
+  frontMatter?: Record<string, unknown>;
   body: string;
+};
+
+export type PostLoadResult = {
+  posts: BlogPost[];
+  errors: string[];
 };
 
 export type GitHubFile = {
